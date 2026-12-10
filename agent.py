@@ -22,7 +22,8 @@ from memory.short_term_memory import (
     add_turn,
     get_recent_context,
     get_memory_statistics,
-    get_budget_status
+    get_budget_status,
+    clear_short_term_memory
 )
 
 
@@ -68,10 +69,19 @@ def react_agent(
                 "confirm"
             ]
         ):
-            return confirm_action(
+            return confirm_action(customer_id,
                 user_request
             )
+        if (
+            conversation_state["pending_action"]
+            and request in [
+                "no",
+                "n"
+            ]
+        ):
+            return reject_action()
         add_turn(
+            customer_id,
             "user",
             user_request
         )
@@ -115,7 +125,10 @@ def react_agent(
                     "appliance_id": appliance_id
                 }
             )
-
+            if not appliance_id:
+                return (
+                    "Please provide an appliance ID "                        
+                )
             result = check_warranty(
                 customer_id,
                 appliance_id
@@ -129,6 +142,7 @@ def react_agent(
             )
 
             add_turn(
+                customer_id,
                 "assistant",
                 result
             )
@@ -149,7 +163,16 @@ def react_agent(
                     "thought": thought
                 }
             )
+            if not appliance_id:
+                return (
+                    "Please provide an appliance ID "
+                )
 
+            if not visit_date:
+                return (
+                    "Please provide a visit date "
+                    "(YYYY-MM-DD)."
+                )
             warranty_result = check_warranty(
                 customer_id,
                 appliance_id
@@ -201,6 +224,7 @@ def react_agent(
                 }
             )
             add_turn(
+                customer_id,
                 "assistant",
                 response
             )
@@ -229,7 +253,10 @@ def react_agent(
                     "thought": thought
                 }
             )
-
+            if not appliance_id:
+                return (
+                    "Please provide an appliance ID "
+                )
             visit = get_visit_details(
                 customer_id,
                 appliance_id
@@ -259,6 +286,7 @@ def react_agent(
                 }
             )
             add_turn(
+                customer_id,
                 "assistant",
                 response
             )
@@ -267,22 +295,38 @@ def react_agent(
         # Remember Fact
         # ----------------------------------
 
-        elif ("remember" in request or "save" in request) and "sms" in request in request:
+        elif (
+                ("remember" in request
+                or "save" in request)
+                and "sms" in request
+            ):
             result = remember_fact(
                 customer_id,
                 "preferred_contact",
                 "SMS"
             )
-
+            add_turn(
+                customer_id,
+                "assistant",
+                result
+            )
             return result
-        elif ("remember" in request or "save" in request) and "email" in request in request:
+        elif (
+                ("remember" in request
+                or "save" in request)
+                and "email" in request
+            ):
     
             result = remember_fact(
                 customer_id,
                 "preferred_contact",
                 "EMAIL"
             )
-
+            add_turn(
+                customer_id,
+                "assistant",
+                result
+            )
             return result
         # ----------------------------------
         # Retrieve Fact
@@ -317,12 +361,12 @@ def react_agent(
         elif "show recent requests" in request:
 
             return str(
-                get_recent_context()
+                get_recent_context(customer_id)
             )
         elif "memory stats" in request:
 
             return str(
-                get_memory_statistics()
+                get_memory_statistics(customer_id)
             )
         elif "what do you remember about me" in request:
 
@@ -341,10 +385,12 @@ def react_agent(
         elif "token budget" in request:
 
             return str(
-                get_budget_status()
+                get_budget_status(customer_id)
             )
         elif request == "logout":
-
+            clear_short_term_memory(
+                    customer_id
+                )
             conversation_state["pending_action"] = None
             conversation_state["pending_data"] = None
 
@@ -374,7 +420,7 @@ def react_agent(
         return "Unable to process request."
 
 
-def confirm_action(user_confirmation):
+def confirm_action(customer_id,user_confirmation):
     user_confirmation = (
         user_confirmation.strip().lower()
     )
@@ -433,6 +479,11 @@ def confirm_action(user_confirmation):
         conversation_state["pending_action"] = None
         conversation_state["pending_data"] = None
         save_conversation_state()
+        add_turn(
+            customer_id,
+            "assistant",
+            result
+        )
         return result
 
     except Exception as e:
@@ -463,36 +514,6 @@ def reject_action():
     )
 
     return "Action cancelled."
-
-def save_conversation_state1():
-
-    try:
-
-        with open(
-                STATE_FILE,
-                "w",
-                encoding="utf-8"
-        ) as file:
-
-            json.dump(
-                conversation_state,
-                file,
-                indent=4
-            )
-
-        log_event(
-            "state_saved",
-            {}
-        )
-
-    except Exception as e:
-
-        log_event(
-            "state_save_failure",
-            {
-                "error": str(e)
-            }
-        )
 
 def save_conversation_state():
 
