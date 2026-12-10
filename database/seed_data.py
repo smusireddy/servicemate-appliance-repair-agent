@@ -34,6 +34,17 @@ CREATE TABLE IF NOT EXISTS g116_spra_visits (
 )
 """)
 
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS g116_spra_memory (
+    customer_id TEXT,
+    memory_key TEXT,
+    memory_value TEXT,
+    updated_at TEXT,
+     PRIMARY KEY (customer_id, memory_key)
+)
+""")
+
+
 # Sample data
 cursor.executemany(
     "INSERT OR REPLACE INTO g116_spra_customers VALUES (?,?,?)",
