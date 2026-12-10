@@ -439,7 +439,7 @@ def future_booking_exists(
         WHERE customer_id = ?
           AND appliance_id = ?
           AND date(visit_date) >= date('now')
-          AND status != 'CANCELLED'
+          AND status != 'Cancelled'
         """,
         (
             customer_id,
@@ -452,3 +452,29 @@ def future_booking_exists(
     conn.close()
 
     return result is not None
+
+
+retry_counter = 0
+
+
+def simulate_backend_failure():
+
+    global retry_counter
+
+    retry_counter += 1
+
+    print(
+        f"ATTEMPT: {retry_counter}"
+    )
+
+    if retry_counter < 3:
+
+        raise Exception(
+            "Simulated database failure"
+        )
+
+    retry_counter = 0
+
+    return (
+        "Backend recovered successfully"
+    )

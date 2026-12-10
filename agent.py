@@ -25,8 +25,9 @@ from memory.short_term_memory import (
     get_budget_status,
     clear_short_term_memory
 )
-
-
+from validators.retry_handler import (
+    retry_operation
+)
 
 BASE_DIR = os.path.dirname(
     os.path.abspath(__file__)
@@ -129,10 +130,13 @@ def react_agent(
                 return (
                     "Please provide an appliance ID "                        
                 )
-            result = check_warranty(
-                customer_id,
-                appliance_id
-            )
+            result = retry_operation(
+                    check_warranty,
+                    3,
+                    1,
+                    customer_id,
+                    appliance_id
+                )
 
             log_event(
                 "react_observation",
@@ -173,7 +177,10 @@ def react_agent(
                     "Please provide a visit date "
                     "(YYYY-MM-DD)."
                 )
-            warranty_result = check_warranty(
+            warranty_result = retry_operation(
+                check_warranty,
+                3,
+                1,
                 customer_id,
                 appliance_id
             )
@@ -397,6 +404,19 @@ def react_agent(
             save_conversation_state()
 
             return "LOGOUT"
+        elif "test retry" in request:
+
+            from tools.tools import (
+                simulate_backend_failure
+            )
+
+            result = retry_operation(
+                simulate_backend_failure,
+                3,
+                1
+            )
+
+            return result
         # ----------------------------------
         # Unsupported Request
         # ----------------------------------
@@ -450,7 +470,10 @@ def confirm_action(customer_id,user_confirmation):
         # Booking confirmation
         if pending_action == "book_visit":
 
-            result = book_visit(
+            result = retry_operation(
+                book_visit,
+                3,
+                1,
                 pending_data["customer_id"],
                 pending_data["appliance_id"],
                 pending_data["visit_date"]
@@ -459,7 +482,11 @@ def confirm_action(customer_id,user_confirmation):
         # Cancellation confirmation
         elif pending_action == "cancel_visit":
 
-            result = cancel_visit(
+            result = retry_operation(
+                cancel_visit,
+                3,
+                1,
+                customer_id,
                 pending_data["appliance_id"]
             )
 
