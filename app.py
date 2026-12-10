@@ -1,56 +1,71 @@
 from agent import (
-    react_agent
+    react_agent,
+    confirm_action
 )
 
-print(
-    react_agent(
-        "Check warranty",
-        appliance_id="A101"
-    )
-)
-print(
-    react_agent(
-        "Check warranty",
-        appliance_id="A101"
-    )
+from validators.validations import (
+    validate_customer_login
 )
 
-print(
-    react_agent(
-        "Check warranty",
-        appliance_id="A101"
-    )
+customer_id = input(
+    "Customer ID: "
 )
-print(
-    react_agent(
-        "Check warranty",
-        appliance_id="A101"
-    )
+customer_id = (
+    customer_id.strip().upper()
 )
 
-print(
-    react_agent(
-        "Cancel visit",
-        visit_id="V001"
-    )
+phone_number = input(
+    "Phone Number: "
 )
 
-print(
-    react_agent(
-        "Show short memory"
-    )
+login = validate_customer_login(
+    customer_id,
+    phone_number
 )
 
-print(
-    react_agent(
-        "memory stats"
+if login:
+     print(
+        "\nInvalid Customer ID or Phone Number."
     )
-)
 
-print(
-    react_agent(
+else:  
 
-        "What do you remember about me?",
-        "C002"
+    current_session = {
+        "customer_id": customer_id,
+        "phone_number": phone_number
+    }
+
+    print(
+        "\nLogin successful."
     )
-)
+
+    while True:
+
+        user_input = input("\nYou: ")
+
+        if user_input.lower() == "exit":
+            break
+
+        response = react_agent(
+            user_request=user_input,
+            customer_id=customer_id
+        )
+
+        print(
+            "\nAgent:",
+            response
+        )
+
+        if "Would you like me to confirm" in response:
+
+            confirmation = input(
+                "\nConfirm (yes/no): "
+            )
+
+            print(
+                confirm_action(
+                    confirmation
+                )
+            )
+
+exit()
